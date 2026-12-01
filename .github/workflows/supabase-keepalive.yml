@@ -1,0 +1,22 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # Cada 3 días a las 15:00 UTC
+    - cron: '0 15 */3 * *'
+  workflow_dispatch: # permite correrlo a mano para probarlo
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          # Cambia "cafeterias" por el nombre real de una tabla de tu schema.sql
+          curl --fail --silent --show-error \
+           "$SUPABASE_URL/rest/v1/cafes?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY"
