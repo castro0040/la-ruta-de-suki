@@ -35,7 +35,7 @@ export default function DetailView() {
 
   return (
     <>
-      <button className="btn ghost" type="button" onClick={() => go("list")}>← Todas las cafeterías</button>
+      <button className="btn ghost" type="button" onClick={() => go("list", { selId: null })}>← Todas las cafeterías</button>
       <h2>{c.name}</h2>
       <div className="meta">
         <span>{[c.barrio, c.address].filter(Boolean).join(" · ") || "Tijuana"}</span>

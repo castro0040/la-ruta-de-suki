@@ -638,7 +638,6 @@ export default function App() {
             <img className="brand-logo" src="/suki-logo.svg" alt="" width={46} height={46} />
             <span>
               <b>La Ruta de Suki</b>
-              <small>El mapa cafetero de Tijuana, hecho por la comunidad</small>
             </span>
           </button>
           <nav className="hdr-links" aria-label="Secciones">

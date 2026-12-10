@@ -36,7 +36,6 @@ header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .brand-logo{flex:none;display:block}
 .brand b{display:block;font:700 23px/1 var(--brand);letter-spacing:-.01em;color:var(--ink)}
-.brand small{display:block;font:500 12px/1.2 var(--body);color:var(--muted);margin-top:4px}
 /* Regla: todo botón o área táctil mide al menos 44 px de alto. */
 .btn{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--accent)}
@@ -69,8 +68,7 @@ header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1
 .sheet-title{max-width:100%;font:600 17px/1.2 var(--brand);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px}
 .mapwrap{position:relative;min-width:0;min-height:0;background:var(--sea)}
-#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
-#map:active{cursor:grabbing}
+#map{width:100%;height:100%;display:block}
 .banner{position:absolute;left:12px;right:12px;top:12px;margin-right:60px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center}
 .banner .btn{padding:6px 12px;color:var(--ink)}
 .mapcard{display:none;position:absolute;left:12px;right:12px;bottom:44px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px rgba(43,29,23,.12);border-radius:12px;padding:12px;gap:10px;align-items:center}
@@ -186,7 +184,6 @@ h3{font:800 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;
   .brand>span{min-width:0}
   .brand-logo{width:40px;height:40px}
   .brand b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .brand small{display:none}
   .hdr-links{display:none}
   .hdr-menu{display:block}
   header .btn.primary{padding:8px 12px;white-space:nowrap}
@@ -204,8 +201,8 @@ h3{font:800 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;
   .main[data-sheet="peek"] .sheet.dragging .sheet-body{visibility:visible;transition:none}
 
   /* El crédito del mapa y la tarjetita quedan siempre por encima del panel. */
-  .mapwrap .leaflet-bottom{bottom:var(--peek);transition:bottom .28s}
-  .main[data-sheet="half"] .mapwrap .leaflet-bottom{bottom:50%}
+  .mapwrap .maplibregl-ctrl-bottom-right,.mapwrap .maplibregl-ctrl-bottom-left{bottom:var(--peek);transition:bottom .28s}
+  .main[data-sheet="half"] .mapwrap .maplibregl-ctrl-bottom-right,.main[data-sheet="half"] .mapwrap .maplibregl-ctrl-bottom-left{bottom:50%}
   .mapcard{display:flex;bottom:calc(var(--peek) + 10px)}
   .main:not([data-sheet="peek"]) .mapcard{display:none}
   .banner{margin-right:56px}
@@ -218,25 +215,44 @@ h3{font:800 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 
-/* ===== Mapa real (Leaflet + CARTO Voyager con llave, u OpenStreetMap sin llave) ===== */
-.mapwrap .leaflet-container{width:100%;height:100%;background:var(--sea);font:inherit}
-/* Solo con los mosaicos de OpenStreetMap (sin llave de CARTO): tono cálido para que combinen con la marca. */
-.tiles-osm{filter:sepia(.22) saturate(.8) brightness(1.01)}
-.leaflet-control-attribution{background:rgba(250,246,240,.9)!important;color:var(--ink)!important;font-size:11px}
-.leaflet-control-attribution a{color:var(--accent-text)!important}
-/* Controles del mapa (zoom y ubicación): 44 px, blancos con borde y sombra suave. Zoom: 10 px de margen + 2×44 px + bordes = termina en 101 px. */
-.mapwrap .leaflet-control-zoom.leaflet-bar{border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 1px 4px rgba(43,29,23,.2);background-clip:border-box}
-.mapwrap .leaflet-control-zoom.leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px;background:var(--card);color:var(--ink);border-color:var(--line);border-radius:0}
-.mapwrap .leaflet-control-zoom.leaflet-bar a:hover{background:var(--chip);color:var(--ink)}
-.mapwrap .leaflet-control-zoom.leaflet-bar a.leaflet-disabled{color:color-mix(in srgb,var(--muted) 45%,var(--card))}
-.pinicon{background:none;border:0}
-.pinicon svg{filter:drop-shadow(0 1px 1.5px rgba(43,29,23,.3))}
-.cuppin{position:relative}
-.cuppin>span{position:absolute;display:block;line-height:0}
-.cuppin.is-hover svg{filter:drop-shadow(0 0 1px #FFFFFF) drop-shadow(0 2px 6px rgba(192,105,43,.7))}
-.leaflet-tooltip.cafe-tip{background:var(--card);color:var(--ink);border:1px solid var(--line);font:700 12px var(--body);box-shadow:none}
-.leaflet-tooltip.cafe-tip::before{display:none}
-.mapbtns{position:absolute;right:10px;top:111px;z-index:500;display:flex;flex-direction:column;gap:10px}
+/* ===== Mapa (MapLibre GL + estilo vectorial de OpenFreeMap) ===== */
+.mapwrap .maplibregl-map{width:100%;height:100%;background:var(--sea);font:inherit;isolation:isolate}
+/* Créditos de OpenFreeMap / OpenMapTiles / OpenStreetMap: siempre visibles. */
+.mapwrap .maplibregl-ctrl-attrib{background:rgba(250,246,240,.9);color:var(--ink);font-size:11px}
+.mapwrap .maplibregl-ctrl-attrib a{color:var(--accent-text)}
+/* Controles (acercar, alejar, orientación): 44 px. 10 px de margen + 3×44 px + bordes ≈ 144 px. */
+.mapwrap .maplibregl-ctrl.maplibregl-ctrl-group{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:0 1px 4px rgba(43,29,23,.2)}
+.mapwrap .maplibregl-ctrl-group button{width:44px;height:44px}
+.mapwrap .maplibregl-ctrl-group button+button{border-top:1px solid var(--line)}
+.mapwrap .maplibregl-ctrl-group button:not(:disabled):hover{background-color:var(--chip)}
+.mapwrap .maplibregl-ctrl-group button:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* Pines: caja táctil de 48 px; la punta de la taza queda en el centro de abajo (anchor "bottom"). */
+.cafe-pin{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer}
+.cafe-pin .pin-anim{position:absolute;inset:0;display:block}
+.cafe-pin .cup{position:absolute;display:block;line-height:0;transition:transform .15s ease}
+.cafe-pin .cup svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(43,29,23,.3))}
+.cafe-pin:hover .cup,.cafe-pin.is-hover .cup{transform:scale(1.15)}
+.cafe-pin.is-hover .cup svg{filter:drop-shadow(0 0 1px #FFFFFF) drop-shadow(0 2px 6px rgba(192,105,43,.7))}
+.cafe-pin:focus-visible{outline:none}
+.cafe-pin:focus-visible .cup{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.pin-label{position:absolute;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font:700 12px/1.3 var(--body)}
+.cafe-pin:hover .pin-label,.cafe-pin:focus-visible .pin-label,.cafe-pin.is-hover .pin-label,.cafe-pin.is-sel .pin-label{opacity:1}
+/* Grupos de cafeterías cercanas (zoom lejano): círculo caramelo con el número (19 px en negritas = texto grande, 3.96:1). */
+.cluster-pin{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer}
+.cluster-pin .pin-anim{position:absolute;inset:0;display:block}
+.cluster-dot{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#C0692B;color:#FFFFFF;font:700 19px/1 var(--brand);border:2px solid #FFFFFF;box-shadow:0 0 0 5px rgba(192,105,43,.22),0 2px 6px rgba(43,29,23,.3);transition:transform .15s ease}
+.cluster-pin:hover .cluster-dot{transform:scale(1.08)}
+.cluster-pin:focus-visible{outline:none}
+.cluster-pin:focus-visible .cluster-dot{outline:2px solid var(--ink);outline-offset:5px}
+.place-pin{line-height:0}
+.place-pin svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(43,29,23,.35))}
+/* Mi ubicación: punto azul (color en lib/mapStyle.ts → --user) con un anillo que crece y se desvanece. */
+.user-dot{position:relative;width:18px;height:18px}
+.user-dot .core{position:absolute;inset:0;border-radius:50%;background:var(--user);border:3px solid #FFFFFF;box-shadow:0 1px 4px rgba(43,29,23,.4)}
+.user-dot .ring{position:absolute;inset:0;border-radius:50%;background:var(--user);opacity:0;animation:user-pulse 2s ease-out infinite}
+@keyframes user-pulse{0%{transform:scale(1);opacity:.45}100%{transform:scale(3.4);opacity:0}}
+.mapbtns{position:absolute;right:10px;top:154px;z-index:500;display:flex;flex-direction:column;gap:10px}
 .mapbtn{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 4px rgba(43,29,23,.2);cursor:pointer}
 .mapbtn:hover{background:var(--chip)}
 .mapbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#FFFFFF}
@@ -254,6 +270,3 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;color:var(--in
 .hint a{color:var(--accent-text)}
 .routebox{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}
 .mapcard .btn{white-space:nowrap}
-.leaflet-container {
-  isolation: isolate;
-}
