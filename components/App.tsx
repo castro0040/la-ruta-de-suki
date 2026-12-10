@@ -8,6 +8,7 @@ import { configured, sb } from "@/lib/supabase";
 import type { Cafe, CafeReason, CafeReport, Draft, FavStatus, Profile, Report, Review, View } from "@/lib/types";
 import { km, newDraft, openState, shrinkImage, stateText, kmText } from "@/lib/utils";
 import { durText, fetchRoute, type Route, type RouteMode } from "@/lib/routing";
+import { MOCK_PROFILES, MOCK_REVIEWS, mockCafes } from "@/lib/mock";
 import { Lightbox, Stars } from "./ui";
 import type { FlyTarget } from "./MapView";
 import ListView from "./views/ListView";
@@ -17,10 +18,28 @@ import ProfileView from "./views/ProfileView";
 import ModView from "./views/ModView";
 import CafeForm from "./views/CafeForm";
 import AuthView from "./views/AuthView";
+import Sheet, { type SheetLevel } from "./Sheet";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
-const isMobile = () => typeof window !== "undefined" && window.matchMedia("(max-width: 820px)").matches;
+// Solo en `npm run dev`: si Supabase falta o falla, se usan datos de prueba (lib/mock.ts).
+const DEV = process.env.NODE_ENV === "development";
+
+// Celular: menos de 768 px (igual que la media query de globals.css).
+const MOBILE_Q = "(max-width: 767.98px)";
+const isMobile = () => typeof window !== "undefined" && window.matchMedia(MOBILE_Q).matches;
+
+function useMobile() {
+  const [m, setM] = useState(isMobile);
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_Q);
+    const h = () => setM(mq.matches);
+    h();
+    mq.addEventListener("change", h);
+    return () => mq.removeEventListener("change", h);
+  }, []);
+  return m;
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -34,6 +53,7 @@ export default function App() {
   const [myReports, setMyReports] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);
   const [loadErr, setLoadErr] = useState("");
+  const [mock, setMock] = useState(false);
   const [userLoc, setUserLoc] = useState<[number, number] | null>(null);
   const [route, setRoute] = useState<Route | null>(null);
   const [routeBusy, setRouteBusy] = useState(false);
@@ -48,12 +68,17 @@ export default function App() {
   const [filters, setFiltersRaw] = useState<Filters>({ q: "", onlyOpen: false, onlyFav: false, near: false, tag: null });
   const [rankTag, setRankTag] = useState<string | null>(null);
   const [rankBarrio, setRankBarrio] = useState("");
-  const [tab, setTab] = useState<"map" | "panel">("map");
+  // Altura del panel en celular (en escritorio no se usa).
+  const [sheet, setSheet] = useState<SheetLevel>("peek");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mobile = useMobile();
   const [fly, setFly] = useState<FlyTarget>(null);
+  const [hoverId, setHover] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
-  const sideRef = useRef<HTMLElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<User | null>(null);
   userRef.current = user;
 
@@ -65,6 +90,16 @@ export default function App() {
   }, []);
 
   /* ---------- carga de datos ---------- */
+  const loadMock = useCallback((why: unknown) => {
+    console.warn("[La Ruta de Suki] Modo prueba con datos de ejemplo:", why);
+    setAllCafes(mockCafes());
+    setReviews(MOCK_REVIEWS);
+    setProfiles(Object.fromEntries(MOCK_PROFILES.map((x) => [x.id, x])));
+    setLoadErr("");
+    setMock(true);
+    setLoaded(true);
+  }, []);
+
   const load = useCallback(async () => {
     const [c, r, p] = await Promise.all([
       sb.from("cafes").select("*"),
@@ -72,11 +107,13 @@ export default function App() {
       sb.from("profiles").select("id,display_name,role"),
     ]);
     if (c.error) {
+      if (DEV) return loadMock(c.error.message);
       setLoadErr(c.error.message);
       setLoaded(true);
       return;
     }
     setLoadErr("");
+    setMock(false);
     setAllCafes((c.data || []) as Cafe[]);
     setReviews((r.data || []) as Review[]);
     const pm: Record<string, Profile> = {};
@@ -110,11 +147,16 @@ export default function App() {
       setMyCafeReports(new Set());
     }
     setLoaded(true);
-  }, []);
+  }, [loadMock]);
 
   useEffect(() => {
-    if (configured) load();
-  }, [user?.id, load]);
+    if (configured)
+      load().catch((e) => {
+        if (!DEV) throw e; // en producción, igual que antes
+        loadMock(e);
+      });
+    else if (DEV) loadMock("Supabase no está configurado (.env.local)");
+  }, [user?.id, load, loadMock]);
 
   // Cambios en vivo de otras personas
   useEffect(() => {
@@ -144,11 +186,29 @@ export default function App() {
     sideRef.current?.scrollTo({ top: 0 });
   }, [view, selId, profId]);
 
+  // Si la tarjeta desaparece con el mouse encima (cambio de vista), el pin deja de resaltarse.
+  useEffect(() => setHover(null), [view]);
+
   // La ruta pertenece a una cafetería: al elegir otra, se quita.
   useEffect(() => {
     setRoute((r) => (r && r.cafeId === selId ? r : null));
     setRouteErr("");
   }, [selId]);
+
+  // El menú del header se cierra al tocar fuera o con Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!notice) return;
@@ -225,7 +285,8 @@ export default function App() {
       if (extra && "selId" in extra) setSelId(extra.selId ?? null);
       if (extra && "profId" in extra) setProfId(extra.profId ?? null);
       setView(next);
-      setTab("panel");
+      setSheet(next === "list" || next === "detail" ? "half" : "full");
+      setMenuOpen(false);
     },
     [user, isAdmin, view]
   );
@@ -241,16 +302,16 @@ export default function App() {
 
   const onMapSelect = (id: string) => {
     setSelId(id);
-    if (!isMobile()) {
-      if (view === "add") return;
-      setView("detail");
-    }
+    if (view === "add") return;
+    // En celular se recoge el panel para ver la tarjetita de la cafetería sobre el mapa.
+    if (isMobile()) setSheet("peek");
+    else setView("detail");
   };
 
   const showOnMap = useCallback(
     (c: { lat: number; lng: number }) => {
       flyTo(c.lat, c.lng, 16);
-      setTab("map");
+      setSheet("peek");
     },
     [flyTo]
   );
@@ -263,8 +324,8 @@ export default function App() {
           if (d) flyTo(d.lat, d.lng, 15);
           return d;
         });
-        setTab("map");
-      } else if (isMobile()) setTab("panel");
+        setSheet("peek");
+      } else if (isMobile()) setSheet("full");
     },
     [flyTo]
   );
@@ -308,7 +369,7 @@ export default function App() {
         if (first) {
           first = false;
           flyTo(next[0], next[1], 16);
-          setTab("map");
+          setSheet("peek");
         }
       },
       (err) => {
@@ -334,7 +395,7 @@ export default function App() {
         if (!userLoc) setUserLoc(from);
         const r = await fetchRoute(from, [c.lat, c.lng], mode);
         setRoute({ cafeId: c.id, mode, ...r });
-        setTab("map");
+        setSheet("peek");
       } catch (e) {
         setRouteErr(e instanceof Error ? e.message : "No se pudo calcular la ruta.");
       }
@@ -517,7 +578,7 @@ export default function App() {
 
   const ctx: AppCtx = {
     user, me, isAdmin, cafes, closedCafes, cafeReports, myCafeReports, visible, reviews, profiles, favs, reports, myReports, loaded, userLoc,
-    view, selId, profId, draft, placing, filters, rankTag, rankBarrio,
+    view, selId, profId, draft, placing, filters, rankTag, rankBarrio, hoverId, setHover,
     setFilters: (f) => setFiltersRaw((x) => ({ ...x, ...f })),
     setRank: (f) => {
       if ("tag" in f) setRankTag(f.tag ?? null);
@@ -531,7 +592,7 @@ export default function App() {
   };
 
   /* ---------- pantalla de configuración pendiente ---------- */
-  if (!configured) {
+  if (!configured && !DEV) {
     return (
       <div style={{ padding: 24, maxWidth: 560 }}>
         <h2>Falta conectar Supabase</h2>
@@ -547,44 +608,77 @@ export default function App() {
   const selCafe = cafes.find((c) => c.id === selId);
   const mapCafes = view === "list" ? visible : cafes;
 
+  // Botones del header; en celular van dentro del menú.
+  const navItems: { key: string; label: string; badge?: number; onClick: () => void }[] = [
+    { key: "rank", label: "Ranking", onClick: () => go("rank") },
+    ...(isAdmin ? [{ key: "mod", label: "Moderar", badge: reportedCount, onClick: () => go("mod") }] : []),
+    user
+      ? { key: "me", label: "Mi perfil", onClick: () => go("profile", { profId: user.id }) }
+      : { key: "auth", label: "Entrar", onClick: () => go("auth") },
+  ];
+
+  // Título de la manija del panel en celular (con el panel recogido es lo único que se ve).
+  const nVis = visible.length;
+  const sheetTitle =
+    view === "list"
+      ? loaded ? `${nVis} ${nVis === 1 ? "cafetería" : "cafeterías"} cerca` : "Cargando cafeterías…"
+      : view === "detail" ? selCafe?.name ?? "Cafetería"
+      : view === "rank" ? "Ranking"
+      : view === "profile" ? "Perfil"
+      : view === "mod" ? "Moderación"
+      : view === "add" ? (draft?.id ? "Editar cafetería" : "Agregar cafetería")
+      : "Entrar";
+
   return (
     <Ctx.Provider value={ctx}>
       <div id="app">
         <header>
           <button className="brand" id="brand" type="button" aria-label="La Ruta de Suki, ir al inicio" onClick={() => go("list")}>
-            <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-              <rect width="38" height="38" rx="10" fill="var(--bg)" stroke="var(--line)" />
-              <path d="M10 15h14v7a7 7 0 0 1-7 7h0a7 7 0 0 1-7-7z" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinejoin="round" />
-              <path d="M24 17h2.5a3 3 0 0 1 0 6H23.5" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M14 11c0-2 2-2 2-4M18.5 11c0-2 2-2 2-4" fill="none" stroke="var(--muted)" strokeWidth="1.6" strokeLinecap="round" />
-              <circle cx="30" cy="9" r="3.2" fill="var(--open)" />
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="brand-logo" src="/suki-logo.svg" alt="" width={46} height={46} />
             <span>
               <b>La Ruta de Suki</b>
-              <small>El mapa cafetero de Tijuana, hecho por la comunidad</small>
             </span>
           </button>
-          <button className="btn" type="button" onClick={() => go("rank")}>Ranking</button>
-          {isAdmin && (
-            <button className="btn" type="button" onClick={() => go("mod")}>
-              Moderar{reportedCount > 0 && <span className="count-badge">{reportedCount}</span>}
-            </button>
-          )}
-          {user ? (
-            <button className="btn" type="button" onClick={() => go("profile", { profId: user.id })}>Mi perfil</button>
-          ) : (
-            <button className="btn" type="button" onClick={() => go("auth")}>Entrar</button>
-          )}
+          <nav className="hdr-links" aria-label="Secciones">
+            {navItems.map((it) => (
+              <button key={it.key} className="btn" type="button" onClick={it.onClick}>
+                {it.label}
+                {it.badge ? <span className="count-badge">{it.badge}</span> : null}
+              </button>
+            ))}
+          </nav>
           <button className="btn primary" type="button" onClick={() => go("add")}>+ Agregar</button>
+          <div className="hdr-menu" ref={menuRef}>
+            <button
+              className="btn iconbtn"
+              type="button"
+              aria-label={isAdmin && reportedCount > 0 ? `Menú (${reportedCount} por revisar)` : "Menú"}
+              aria-expanded={menuOpen}
+              aria-controls="menu-principal"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              {isAdmin && reportedCount > 0 && <span className="dot" aria-hidden="true" />}
+            </button>
+            {menuOpen && (
+              <div className="menu" id="menu-principal">
+                {navItems.map((it) => (
+                  <button key={it.key} type="button" onClick={it.onClick}>
+                    {it.label}
+                    {it.badge ? <span className="count-badge">{it.badge}</span> : null}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </header>
 
-        <div className="tabs" role="tablist">
-          <button role="tab" type="button" aria-selected={tab === "map"} onClick={() => setTab("map")}>Mapa</button>
-          <button role="tab" type="button" aria-selected={tab === "panel"} onClick={() => setTab("panel")}>Panel</button>
-        </div>
-
-        <div className="main" data-tab={tab}>
-          <aside ref={sideRef} aria-live="polite">
+        <div className="main" data-sheet={sheet}>
+          <Sheet level={sheet} onLevel={setSheet} title={sheetTitle} bodyRef={sideRef}>
+            {mock && <p className="devnote" role="status">Modo prueba: datos de ejemplo</p>}
             {loadErr && (
               <div className="notice">
                 No se pudieron cargar los datos: {loadErr}. Revisa que ejecutaste <b>schema.sql</b> en Supabase y que las llaves de <b>.env.local</b> son correctas.
@@ -597,12 +691,13 @@ export default function App() {
             {view === "mod" && <ModView />}
             {view === "add" && <CafeForm />}
             {view === "auth" && <AuthView />}
-          </aside>
+          </Sheet>
 
           <div className="mapwrap">
             <MapView
               cafes={mapCafes}
               selId={selId}
+              hoverId={hoverId}
               onSelect={onMapSelect}
               placing={placing}
               pin={draft ? { lat: draft.lat, lng: draft.lng } : null}
@@ -611,11 +706,27 @@ export default function App() {
               userLoc={userLoc}
               route={view !== "add" ? ctx.route?.coords ?? null : null}
               follow={following}
+              sheet={mobile ? sheet : null}
             />
             <div className="mapbtns">
-              <button className="btn" type="button" onClick={locate}>Mi ubicación</button>
-              <button className="btn" type="button" aria-pressed={following} onClick={() => setFollowing((f) => !f)}>
-                {following ? "Dejar de seguir" : "Seguir mi ubicación"}
+              <button className="mapbtn" type="button" onClick={locate} aria-label="Mi ubicación" title="Mi ubicación">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7" />
+                  <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                </svg>
+              </button>
+              <button
+                className="mapbtn"
+                type="button"
+                aria-pressed={following}
+                onClick={() => setFollowing((f) => !f)}
+                aria-label="Seguir mi ubicación"
+                title={following ? "Dejar de seguir mi ubicación" : "Seguir mi ubicación"}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2.5l7 18.5-7-4-7 4z" />
+                </svg>
               </button>
             </div>
             {placing && (

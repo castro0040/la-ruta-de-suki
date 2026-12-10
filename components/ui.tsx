@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { Cafe, Review } from "@/lib/types";
 import { useApp } from "@/lib/ctx";
-import { REASONS, kmText, openState, starStr, stateText, PRICEHINT } from "@/lib/utils";
+import { REASONS, fmt, kmText, openState, starStr, PRICEHINT } from "@/lib/utils";
 import { photoUrl } from "@/lib/supabase";
+import { cupSvg } from "@/lib/cup";
 
 export function Price({ p }: { p: number }) {
   if (!p) return null;
@@ -17,12 +18,19 @@ export function Price({ p }: { p: number }) {
 }
 
 export function Stars({ v, n }: { v: number; n?: number }) {
+  const count = n !== undefined ? `${n} ${n === 1 ? "reseña" : "reseñas"}` : "";
   return (
-    <span className="stars">
-      {starStr(v)} {v.toFixed(1)}
-      {n !== undefined ? ` (${n})` : ""}
+    <span className="stars" role="img" aria-label={`${v.toFixed(1)} de 5${count ? `, ${count}` : ""}`}>
+      <span className="glyphs">{starStr(v)}</span> <b>{v.toFixed(1)}</b>
+      {count && <span className="n"> ({count})</span>}
     </span>
   );
+}
+
+/** La tacita del logo, para las tarjetas sin foto. */
+const THUMB_CUP = cupSvg({ body: "#FFFBF5", rim: "#8A5530", stroke: "#2B1D17", mark: "#C0692B" }, 44);
+export function CupMark() {
+  return <span className="cupmark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: THUMB_CUP }} />;
 }
 
 export function Lightbox({ src, onClose }: { src: string | null; onClose: () => void }) {
@@ -35,30 +43,62 @@ export function Lightbox({ src, onClose }: { src: string | null; onClose: () => 
   );
 }
 
+/** Suki con un mensaje y una acción, para cuando no hay nada que mostrar. */
+export function EmptyState({ text, action, onAction, primary = false }: { text: string; action: string; onAction: () => void; primary?: boolean }) {
+  return (
+    <div className="emptystate">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/suki-logo.svg" alt="" width={120} height={120} />
+      <p>{text}</p>
+      <button className={"btn" + (primary ? " primary" : "")} type="button" onClick={onAction}>
+        {action}
+      </button>
+    </div>
+  );
+}
+
+/** Etiqueta corta del estado: Abierto (verde suave), Cerrado (gris) o Sin horario. */
+export function StatusPill({ cafe }: { cafe: Pick<Cafe, "hours"> }) {
+  const st = openState(cafe);
+  if (st.unknown) return <span className="status unknown">Sin horario</span>;
+  return <span className={"status " + (st.open ? "open" : "closed")}>{st.open ? "Abierto" : "Cerrado"}</span>;
+}
+
 export function CafeCard({ cafe }: { cafe: Cafe }) {
-  const { stats, favs, select, distanceTo } = useApp();
+  const { stats, favs, select, distanceTo, setHover } = useApp();
   const s = stats(cafe.id);
   const st = openState(cafe);
   const f = favs[cafe.id];
   const d = distanceTo(cafe);
+  const photo = cafe.photos[0];
+  const when = st.open && st.until ? `cierra ${fmt(st.until)}` : !st.open && st.opens ? `abre ${fmt(st.opens)}` : "";
   return (
-    <button className="card" type="button" onClick={() => select(cafe.id)}>
-      <div className="nm">{cafe.name}</div>
-      <div className="meta">
-        <span>{cafe.barrio || "Tijuana"}</span>
-        <Price p={cafe.price} />
-        {s.n ? <Stars v={s.avg} n={s.n} /> : <span>Sin reseñas aún</span>}
-        <span className={"pill " + (st.open ? "on" : "off")}>{stateText(st)}</span>
-        {d !== null && <span className="pill near">a {kmText(d)}</span>}
-        {f && <span className="pill fav">{f === "been" ? "Ya fui" : "Quiero ir"}</span>}
-        {cafe.is_example && <span className="pill ex">Ejemplo</span>}
-        {cafe.source === "osm" && <span className="pill ex" title="Datos importados de OpenStreetMap">OpenStreetMap</span>}
-      </div>
-      <div className="tagrow">
-        {cafe.tags.slice(0, 4).map((t) => (
-          <span className="tag" key={t}>{t}</span>
-        ))}
-      </div>
+    <button
+      className="card"
+      type="button"
+      onClick={() => select(cafe.id)}
+      onMouseEnter={() => setHover(cafe.id)}
+      onMouseLeave={() => setHover(null)}
+      onFocus={() => setHover(cafe.id)}
+      onBlur={() => setHover(null)}
+    >
+      <span className="thumb">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo ? <img src={photoUrl(photo)} alt="" loading="lazy" /> : <CupMark />}
+      </span>
+      <span className="cbody">
+        <span className="nm">{cafe.name}</span>
+        <span className="sub">
+          {cafe.barrio || "Tijuana"}
+          {d !== null && ` · a ${kmText(d)}`}
+        </span>
+        <span className="meta">
+          <StatusPill cafe={cafe} />
+          {when && <span>{when}</span>}
+          {f && <span className={"pill " + (f === "been" ? "been" : "want")}>{f === "been" ? "Ya fui" : "Quiero ir"}</span>}
+        </span>
+        <span className="meta">{s.n ? <Stars v={s.avg} n={s.n} /> : <span>Sin reseñas aún</span>}</span>
+      </span>
     </button>
   );
 }

@@ -35,7 +35,7 @@ export default function DetailView() {
 
   return (
     <>
-      <button className="btn ghost" type="button" onClick={() => go("list")}>← Todas las cafeterías</button>
+      <button className="btn ghost" type="button" onClick={() => go("list", { selId: null })}>← Todas las cafeterías</button>
       <h2>{c.name}</h2>
       <div className="meta">
         <span>{[c.barrio, c.address].filter(Boolean).join(" · ") || "Tijuana"}</span>
@@ -52,7 +52,7 @@ export default function DetailView() {
       {user && (
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn sm" type="button" aria-pressed={f === "want"} onClick={() => toggleFav(c.id, "want")}>Quiero ir</button>
-          <button className="btn sm" type="button" aria-pressed={f === "been"} onClick={() => toggleFav(c.id, "been")}>Ya fui</button>
+          <button className="btn sm been" type="button" aria-pressed={f === "been"} onClick={() => toggleFav(c.id, "been")}>Ya fui</button>
         </div>
       )}
 
