@@ -4,7 +4,12 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "La Ruta de Suki",
   description: "El mapa cafetero de Tijuana, hecho por la comunidad: cafeterías, horarios, fotos y reseñas.",
-  icons: { icon: { url: "/suki-favicon.svg", type: "image/svg+xml" } },
+  icons: {
+    icon: { url: "/suki-favicon.svg", type: "image/svg+xml" },
+    // Ícono al "Agregar a inicio" en iPhone/iPad (iOS no acepta SVG; Android lo toma del manifest).
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+  },
+  appleWebApp: { capable: true, title: "Ruta de Suki", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
