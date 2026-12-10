@@ -157,3 +157,6 @@ a.btn{text-decoration:none;display:inline-block;color:var(--ink)}
 .hint a{color:var(--accent)}
 .routebox{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}
 .mapcard .btn{white-space:nowrap}
+.leaflet-container {
+  isolation: isolate;
+}
