@@ -36,7 +36,10 @@ export interface AppCtx {
   filters: Filters;
   rankTag: string | null;
   rankBarrio: string;
+  /** Cafetería con el mouse encima en la lista (resalta su pin). */
+  hoverId: string | null;
 
+  setHover: (id: string | null) => void;
   setFilters: (f: Partial<Filters>) => void;
   setRank: (f: { tag?: string | null; barrio?: string }) => void;
   setPlacing: (v: boolean) => void;
