@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Fuente de icon-192.png e icon-512.png (purpose "any"). -->
+  <circle cx="100" cy="100" r="100" fill="#C0692B"/>
+  <g transform="translate(100 100) scale(0.96) translate(-103 -114)">
+  <!-- orejas -->
+  <path d="M65 76 L60 42 Q60 36 66 38 L96 57 Z" fill="#2B1D17" stroke="#2B1D17" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M135 76 L140 42 Q140 36 134 38 L104 57 Z" fill="#2B1D17" stroke="#2B1D17" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M69 64 L66 46 L84 57 Z" fill="#D98C6A"/>
+  <path d="M131 64 L134 46 L116 57 Z" fill="#D98C6A"/>
+  <!-- cabeza -->
+  <ellipse cx="100" cy="86" rx="39" ry="32" fill="#2B1D17"/>
+  <!-- ojos -->
+  <ellipse cx="85" cy="84" rx="7.5" ry="8.5" fill="#F2C14E"/>
+  <ellipse cx="115" cy="84" rx="7.5" ry="8.5" fill="#F2C14E"/>
+  <ellipse cx="86" cy="85" rx="3.6" ry="6" fill="#2B1D17"/>
+  <ellipse cx="116" cy="85" rx="3.6" ry="6" fill="#2B1D17"/>
+  <circle cx="88" cy="81" r="1.8" fill="#fff"/>
+  <circle cx="118" cy="81" r="1.8" fill="#fff"/>
+  <!-- nariz -->
+  <path d="M96.5 95 h7 l-3.5 3.5 z" fill="#D98C6A" stroke="#D98C6A" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- bigotes -->
+  <g stroke="#2B1D17" stroke-width="2.5" stroke-linecap="round" fill="none">
+    <path d="M64 92 Q50 90 40 92"/><path d="M64 98 Q52 99 43 104"/>
+    <path d="M136 92 Q150 90 160 92"/><path d="M136 98 Q148 99 157 104"/>
+  </g>
+  <!-- asa -->
+  <path d="M146 122 C168 118 170 146 140 150" fill="none" stroke="#2B1D17" stroke-width="9" stroke-linecap="round"/>
+  <!-- taza -->
+  <path d="M50 112 C50 146 78 166 100 192 C122 166 150 146 150 112 Z" fill="#F4EBDD" stroke="#2B1D17" stroke-width="6" stroke-linejoin="round"/>
+  <!-- huella en la taza -->
+  <g fill="#C0692B">
+    <ellipse cx="100" cy="150" rx="7" ry="6"/>
+    <circle cx="91" cy="141" r="2.8"/><circle cx="97" cy="137.5" r="2.8"/>
+    <circle cx="103" cy="137.5" r="2.8"/><circle cx="109" cy="141" r="2.8"/>
+  </g>
+  <!-- café -->
+  <ellipse cx="100" cy="112" rx="50" ry="11" fill="#8A5530" stroke="#2B1D17" stroke-width="6"/>
+  <!-- corazón de latte -->
+  <path d="M100 117 C92 112 90 108 94 106 C97 105 99 107 100 108.5 C101 107 103 105 106 106 C110 108 108 112 100 117 Z" fill="#F4EBDD"/>
+  <!-- patitas en el borde -->
+  <g fill="#2B1D17">
+    <ellipse cx="74" cy="104" rx="11" ry="8"/>
+    <ellipse cx="126" cy="104" rx="11" ry="8"/>
+  </g>
+  <g fill="#4A3329"><circle cx="69" cy="104" r="2"/><circle cx="74" cy="102" r="2"/><circle cx="79" cy="104" r="2"/><circle cx="121" cy="104" r="2"/><circle cx="126" cy="102" r="2"/><circle cx="131" cy="104" r="2"/></g>
+  </g>
+</svg>
